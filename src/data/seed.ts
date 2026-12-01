@@ -5,7 +5,7 @@ import type {
 import { addDays, addMonths, today } from '../lib/utils';
 import { ICON_SEED } from './icons';
 
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 const d = (n: number) => addDays(today(), n);
 const ts = (n: number, h = 10, m = 15) => `${d(n)}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`;
 
@@ -43,6 +43,7 @@ interface TSeed { id: string; type: 'individual' | 'business'; name: string; slu
 const TS: TSeed[] = [
   // business
   { id: 't_acme', type: 'business', name: 'Acme Engineering Pvt Ltd', slug: 'acme', owner: 'Meera Joshi', email: 'meera.joshi@acme-eng.in', mobile: '9822012345', city: 'Pune', plan: 'pl_bgrowth', status: 'active', channel: 'contract', cycle: 'yearly', age: 310, assets: 47, members: 14, storage: 2380, ai: 41, industry: 'Manufacturing', template: 'in_manufacturing', branches: 4, brand: ['#1E6FD9', '#0F2D3D', '#F4C76B'], seats: 50 },
+  { id: 't_secure', type: 'business', name: 'Secure Hospital Asset Management', slug: 'secure-hospital', owner: 'Dr. Ramesh Gowda', email: 'ramesh.gowda@securehospital.example', mobile: '9845001122', city: 'Mysuru', plan: 'pl_bgrowth', status: 'active', channel: 'contract', cycle: 'yearly', age: 6, assets: 161, members: 15, storage: 640, ai: 0, industry: 'Healthcare', template: 'in_healthcare', branches: 4, brand: ['#0E7C86', '#0B3B4A', '#F4C76B'], seats: 250 },
   { id: 't_sahyadri', type: 'business', name: 'Sahyadri Multispeciality Hospitals', slug: 'sahyadri-hospitals', owner: 'Dr. Anand Kulkarni', email: 'anand.k@sahyadrihospitals.in', mobile: '9890112233', city: 'Pune', plan: 'pl_bgrowth', status: 'active', channel: 'contract', cycle: 'yearly', age: 240, assets: 1284, members: 58, storage: 41200, ai: 312, industry: 'Healthcare', template: 'in_healthcare', branches: 6, brand: ['#059669', '#064E3B', '#38BDF8'], seats: 75 },
   { id: 't_vidya', type: 'business', name: 'Vidya Valley School', slug: 'vidyavalley', owner: 'Sunita Rao', email: 'admin@vidyavalley.edu.in', mobile: '9765012398', city: 'Nashik', plan: 'pl_bstart', status: 'active', channel: 'contract', cycle: 'yearly', age: 180, assets: 412, members: 11, storage: 6100, ai: 22, industry: 'Education', template: 'in_education', branches: 1, brand: ['#9F1239', '#3F0D1A', '#FBBF24'], seats: 15 },
   { id: 't_kaveri', type: 'business', name: 'Kaveri Logistics LLP', slug: 'kaveri-logistics', owner: 'Ravi Shankar', email: 'ravi@kaverilogistics.com', mobile: '9845098450', city: 'Bengaluru', plan: 'pl_bstart', status: 'trialing', channel: 'contract', cycle: 'yearly', age: 12, assets: 86, members: 6, storage: 640, ai: 9, industry: 'Logistics', template: 'in_manufacturing', branches: 2 },
