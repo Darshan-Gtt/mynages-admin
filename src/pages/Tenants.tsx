@@ -204,19 +204,19 @@ function BrandingTab({ t }: { t: Tenant }) {
         <SectionCard title="Branding override" icon={<Palette size={16} />} actions={<Badge tone={b.locked ? 'warning' : 'neutral'} icon={b.locked ? <Lock size={11} /> : <Unlock size={11} />}>{b.locked ? 'Locked for Owner' : 'Owner can edit'}</Badge>}>
           <p className="xs muted" style={{ marginBottom: 12 }}>Published v{b.version}{b.publishedAt ? ` · ${fmtDateTime(b.publishedAt)}` : ' · platform default'}{unpublished ? ' · draft has unpublished changes' : ''}. Tokens only — no custom CSS or HTML.</p>
           <div className="form-grid">
-            <Field label="Display name" className="full"><Input value={draft.displayName} onChange={(e) => set({ displayName: e.target.value })} /></Field>
+            <Field label="Display name" className="full" required error={draft.displayName.trim().length < 2 ? 'Enter at least 2 characters' : undefined}><Input value={draft.displayName} maxLength={40} invalid={draft.displayName.trim().length < 2} onChange={(e) => set({ displayName: e.target.value })} /></Field>
             {(['primary', 'secondary', 'accent'] as const).map((k) => (
               <Field key={k} label={label(k)}><div className="row"><input type="color" value={draft[k]} onChange={(e) => set({ [k]: e.target.value.toUpperCase() })} aria-label={k} style={{ width: 40, height: 36, border: 0, background: 'none', padding: 0 }} /><Input value={draft[k]} onChange={(e) => set({ [k]: e.target.value })} /></div></Field>
             ))}
             <Field label="Font"><Select value={draft.font} onChange={(e) => set({ font: e.target.value })}>{APPROVED_FONTS.map((f) => <option key={f}>{f}</option>)}</Select></Field>
             <Field label="Corners"><Select value={draft.radius} onChange={(e) => set({ radius: e.target.value as 'rounded' })}><option value="rounded">Rounded</option><option value="sharp">Sharp</option></Select></Field>
             <Field label="Mode"><Select value={draft.mode} onChange={(e) => set({ mode: e.target.value as 'light' })}><option value="light">Light</option><option value="dark">Dark</option><option value="auto">Auto</option></Select></Field>
-            <Field label="Login welcome text" className="full"><Textarea value={draft.loginWelcome} onChange={(e) => set({ loginWelcome: e.target.value })} /></Field>
+            <Field label="Login welcome text" className="full"><Textarea value={draft.loginWelcome} maxLength={255} onChange={(e) => set({ loginWelcome: e.target.value })} /></Field>
           </div>
           {rep.messages.length > 0 && <div className={cx('alert', rep.ok ? 'alert-warning' : 'alert-danger')} style={{ marginTop: 12 }}><ShieldAlert size={16} /><div>{rep.messages.map((m) => <div key={m}>{m}</div>)}</div></div>}
           <div className="row-wrap" style={{ marginTop: 14 }}>
             <button className="btn btn-sm" disabled={!dirty} onClick={() => { saveBrandDraft(t.id, draft); toast({ type: 'success', title: 'Draft saved' }); }}>Save draft</button>
-            <button className="btn btn-primary btn-sm" disabled={!rep.ok || (!dirty && !unpublished)} title={!rep.ok ? 'Fix contrast first' : undefined} onClick={() => { if (dirty) saveBrandDraft(t.id, draft); publishBrand(t.id); toast({ type: 'success', title: `Published v${b.version + 1}`, message: 'Login page, PDFs and labels pick it up on next load' }); }}>Publish</button>
+            <button className="btn btn-primary btn-sm" disabled={!rep.ok || (!dirty && !unpublished) || draft.displayName.trim().length < 2} title={!rep.ok ? 'Fix contrast first' : draft.displayName.trim().length < 2 ? 'Enter a display name' : undefined} onClick={() => { if (dirty) saveBrandDraft(t.id, draft); publishBrand(t.id); toast({ type: 'success', title: `Published v${b.version + 1}`, message: 'Login page, PDFs and labels pick it up on next load' }); }}>Publish</button>
             <button className="btn btn-sm" onClick={() => { lockBrand(t.id, !b.locked); toast({ type: 'success', title: b.locked ? 'Unlocked' : 'Locked — Owner can’t change branding' }); }}>{b.locked ? <Unlock size={14} /> : <Lock size={14} />} {b.locked ? 'Unlock' : 'Lock'}</button>
             <span className="grow" />
             <Select style={{ width: 'auto', height: 32, fontSize: '0.8rem' }} value="" onChange={(e) => { const p = db.themes.find((x) => x.id === e.target.value); if (!p) return; resetBrand(t.id, p); setDraft({ ...draft, primary: p.primary, secondary: p.secondary, accent: p.accent, font: p.font, radius: p.radius, logo: undefined }); toast({ type: 'success', title: `Reset to “${p.name}”` }); }} aria-label="Reset to theme preset">
@@ -233,7 +233,7 @@ function BrandingTab({ t }: { t: Tenant }) {
             </div>
           ))}
           <form className="row" style={{ marginTop: 10, alignItems: 'flex-start' }} onSubmit={(e) => { e.preventDefault(); try { addDomain(t.id, dom); setDom(''); setDomErr(undefined); toast({ type: 'success', title: 'Domain added', message: `Ask the company to add CNAME ${t.slug}.mynages.com` }); } catch (err) { setDomErr((err as Error).message); } }}>
-            <Field error={domErr} className="grow"><Input placeholder="assets.company.com" value={dom} invalid={!!domErr} onChange={(e) => { setDom(e.target.value); setDomErr(undefined); }} aria-label="Custom domain" /></Field>
+            <Field error={domErr} className="grow"><Input placeholder="assets.company.com" maxLength={80} inputMode="url" autoCapitalize="off" value={dom} invalid={!!domErr} onChange={(e) => { setDom(e.target.value); setDomErr(undefined); }} aria-label="Custom domain" /></Field>
             <button className="btn btn-sm" type="submit"><Plus size={14} /> Add custom domain</button>
           </form>
           <p className="xs muted" style={{ marginTop: 6 }}>Custom domains are verified by Support (v1 decision 24).</p>
@@ -352,7 +352,7 @@ function LifecycleTab({ t }: { t: Tenant }) {
       <Modal open={!!to} onClose={() => setTo(null)} title={to ? `${meta[to].title} ${t.name}?` : ''} subtitle={to ? meta[to].text : ''} size="sm"
         footer={<><button className="btn" onClick={() => setTo(null)}>Cancel</button><button className={cx('btn', to === 'active' ? 'btn-primary' : 'btn-danger')} onClick={() => { try { setLifecycle(t.id, to!, reason, confirm); toast({ type: 'success', title: `${meta[to!].title} done` }); setTo(null); } catch (e) { setErr((e as Error).message); } }}>{to && meta[to].title}</button></>}>
         <div className="stack-sm">
-          <Field label="Reason (audited, shown to Owner)" error={err && !reason.trim() ? err : undefined}><Textarea value={reason} onChange={(e) => { setReason(e.target.value); setErr(undefined); }} /></Field>
+          <Field label="Reason (audited, shown to Owner)" error={err && !reason.trim() ? err : undefined}><Textarea value={reason} maxLength={500} onChange={(e) => { setReason(e.target.value); setErr(undefined); }} /></Field>
           {to === 'purged' && <Field label={`Type “${t.name}” to confirm`} error={err && reason.trim() ? err : undefined}><Input value={confirm} onChange={(e) => { setConfirm(e.target.value); setErr(undefined); }} /></Field>}
           {err && reason.trim() && to !== 'purged' && <div className="alert alert-danger">{err}</div>}
         </div>

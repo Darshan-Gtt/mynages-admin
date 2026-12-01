@@ -187,7 +187,7 @@ export function AiCapturePage() {
         <SectionCard title="Monthly quotas per plan">
           {db.plans.map((p) => (
             <div key={p.id} className="list-row"><div className="meta"><b>{p.name}</b><span>{p.audience.toUpperCase()}</span></div>
-              <Input type="number" style={{ width: 110 }} value={ai.monthlyQuota[p.id] ?? 0} min={0} aria-label={`${p.name} quota`} onChange={(e) => set({ monthlyQuota: { ...ai.monthlyQuota, [p.id]: Math.max(0, Number(e.target.value)) } }, `${p.name} quota ${e.target.value}`)} /><span className="xs muted">/ month</span></div>
+              <Input type="number" style={{ width: 110 }} value={ai.monthlyQuota[p.id] ?? 0} min={0} aria-label={`${p.name} quota`} onChange={(e) => set({ monthlyQuota: { ...ai.monthlyQuota, [p.id]: Math.min(100_000, Math.max(0, Math.round(Number(e.target.value) || 0))) } }, `${p.name} quota ${e.target.value}`)} /><span className="xs muted">/ month</span></div>
           ))}
         </SectionCard>
         <SectionCard title="Processing">
@@ -200,12 +200,14 @@ export function AiCapturePage() {
 }
 function MappingForm({ onAdd }: { onAdd: (from: string, to: string) => void }) {
   const [from, setFrom] = useState('');
+  const [mErr, setMErr] = useState<string>();
   const [to, setTo] = useState('');
   return (
-    <form className="row" style={{ margin: '10px 0' }} onSubmit={(e) => { e.preventDefault(); if (!from.trim() || !to.trim()) return; onAdd(from.trim(), to.trim()); setFrom(''); setTo(''); }}>
-      <Input placeholder="Text on document" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="Text on document" />
-      <Input placeholder="field, e.g. endDate" value={to} onChange={(e) => setTo(e.target.value)} aria-label="Mynages field" />
+    <form className="row" style={{ margin: '10px 0', flexWrap: 'wrap' }} onSubmit={(e) => { e.preventDefault(); if (!from.trim() || !to.trim()) { setMErr('Fill both the text on the document and the Mynages field'); return; } if (!/^[a-z][A-Za-z0-9_.]*$/.test(to.trim())) { setMErr('Mynages field must be a field key like endDate or policy.number'); return; } setMErr(undefined); onAdd(from.trim(), to.trim()); setFrom(''); setTo(''); }}>
+      <Input placeholder="Text on document" maxLength={60} value={from} onChange={(e) => { setFrom(e.target.value); setMErr(undefined); }} aria-label="Text on document" />
+      <Input placeholder="field, e.g. endDate" maxLength={40} value={to} invalid={!!mErr} onChange={(e) => { setTo(e.target.value.replace(/\s/g, '')); setMErr(undefined); }} aria-label="Mynages field" />
       <button className="btn btn-sm" type="submit" disabled={!from.trim() || !to.trim()}><Plus size={14} /> Add</button>
+      {mErr && <span className="field-error" role="alert" style={{ flexBasis: '100%' }}>{mErr}</span>}
     </form>
   );
 }

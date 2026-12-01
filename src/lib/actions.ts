@@ -42,7 +42,7 @@ export const nextLifecycle = (s: LifecycleState) => ALLOWED[s];
 export function setLifecycle(tenantId: string, to: LifecycleState, reason: string, confirmName?: string) {
   const t = getDb().tenants.find((x) => x.id === tenantId)!;
   if (!ALLOWED[t.lifecycle].includes(to)) throw new ActionError(`A ${t.lifecycle} workspace can’t move to ${to}.`);
-  if (!reason.trim()) throw new ActionError('A reason is required — it is written to the audit log and shown to the Owner.');
+  if (reason.trim().length < 5) throw new ActionError('A reason is required (at least 5 characters) — it is written to the audit log and shown to the Owner.');
   if (to === 'purged' && confirmName !== t.name) throw new ActionError(`Type the exact workspace name “${t.name}” to confirm purge.`);
   setDb((d) => {
     let next = patchTenant(d, tenantId, (x) => ({
@@ -150,7 +150,7 @@ export function refundPayment(paymentId: string, amount: number, reason: string)
   const p = getDb().payments.find((x) => x.id === paymentId)!;
   if (p.status !== 'succeeded') throw new ActionError('Only successful payments can be refunded');
   if (!(amount > 0 && amount <= p.amount)) throw new ActionError(`Refund between ₹1 and ₹${p.amount.toLocaleString('en-IN')}`);
-  if (!reason.trim()) throw new ActionError('Add a reason for the refund');
+  if (reason.trim().length < 5) throw new ActionError('Add a reason for the refund (at least 5 characters)');
   setDb((d) => {
     const { no, counters } = nextNo(d, 'CN');
     let next: Db = { ...d, counters, payments: d.payments.map((x) => (x.id === paymentId ? { ...x, status: 'refunded', refund: { amount, reason, at: now(), by: currentAdminId() } } : x)) };
@@ -260,7 +260,7 @@ export function markPackageDirty(d: Db, packageId: string): Db {
   return { ...d, packages: d.packages.map((p) => (p.id === packageId ? { ...p, draftChanges: p.draftChanges + 1 } : p)) };
 }
 export function publishPackage(packageId: string, note: string) {
-  if (!note.trim()) throw new ActionError('Add release notes for this version');
+  if (note.trim().length < 5) throw new ActionError('Add release notes for this version (at least 5 characters)');
   setDb((d) => {
     const p = d.packages.find((x) => x.id === packageId)!;
     if (!p.draftChanges) throw new ActionError('No unpublished changes');

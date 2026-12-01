@@ -24,7 +24,7 @@ export function LoginPage() {
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setErr('Enter your work email'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setErr(email.trim() ? 'Enter a valid work email, e.g. name@mynages.com' : 'Enter your work email'); return; }
     if (!email.trim().toLowerCase().endsWith('@mynages.com')) { setErr('Only @mynages.com accounts can sign in to the admin console'); return; }
     setLoading(true); await sleep(600); setLoading(false);
     setErr(undefined); setCode(''); setStep('otp');
@@ -64,7 +64,7 @@ export function LoginPage() {
           {step === 'email' && (
             <form className="stack" onSubmit={send} noValidate>
               <div><h2 style={{ fontSize: '1.4rem' }}>Sign in</h2><p className="muted small">Use your @mynages.com email. We’ll email a one-time code, then ask for your authenticator code.</p></div>
-              <Field label="Work email" htmlFor="ad-email" error={err}><Input id="ad-email" autoFocus value={email} invalid={!!err} placeholder="you@mynages.com" onChange={(e) => { setEmail(e.target.value); setErr(undefined); }} /></Field>
+              <Field label="Work email" htmlFor="ad-email" error={err}><Input id="ad-email" autoFocus maxLength={80} inputMode="email" autoCapitalize="off" value={email} invalid={!!err} placeholder="you@mynages.com" onChange={(e) => { setEmail(e.target.value); setErr(undefined); }} /></Field>
               <SubmitButton loading={loading} className="btn-block">Email me a code <ArrowRight size={16} /></SubmitButton>
             </form>
           )}

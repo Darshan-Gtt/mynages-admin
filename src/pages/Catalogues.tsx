@@ -167,7 +167,7 @@ function PackageDetail({ id }: { id: string }) {
         onSubmit={(v) => { saveItem(v); toast({ type: 'success', title: 'Saved as draft', message: 'Publish to push it to workspaces' }); setEdit(null); }} />
       <Modal open={pub} onClose={() => setPub(false)} title={`Publish ${p.code} v${p.version + 1}?`} subtitle={`${affected} active workspaces get the additions; new workspaces start with this version.`}
         footer={<><button className="btn" onClick={() => setPub(false)}>Cancel</button><button className="btn btn-primary" onClick={() => { try { publishPackage(p.id, note); toast({ type: 'success', title: `v${p.version + 1} published`, message: `Pushed to ${affected} workspaces` }); setPub(false); } catch (e) { setErr((e as Error).message); } }}><Rocket size={14} /> Publish</button></>}>
-        <Field label="Release notes" error={err}><Textarea value={note} invalid={!!err} onChange={(e) => { setNote(e.target.value); setErr(undefined); }} placeholder="What changed in this version?" /></Field>
+        <Field label="Release notes" error={err}><Textarea value={note} maxLength={1000} invalid={!!err} onChange={(e) => { setNote(e.target.value); setErr(undefined); }} placeholder="What changed in this version?" /></Field>
       </Modal>
     </>
   );
@@ -299,10 +299,10 @@ function Icons() {
         ))}
       </div>
       <Modal open={add} onClose={() => setAdd(false)} title="Upload icon" subtitle="SVG, 24×24 stroke style, up to 1 MB. SVGs are sanitised." size="sm"
-        footer={<><button className="btn" onClick={() => setAdd(false)}>Cancel</button><button className="btn btn-primary" onClick={() => { if (!name.trim()) { setErr('Name the icon'); return; } if (!svg) { setErr('Choose an SVG file'); return; } upsertRow('icons', { id: uid('ic'), name: name.trim(), tags: tags.split(',').map((x) => x.trim()).filter(Boolean), svg, version: 1, updatedAt: new Date().toISOString(), usedBy: 0 }, 'Icon', name); toast({ type: 'success', title: 'Icon added' }); setAdd(false); }}>Add icon</button></>}>
+        footer={<><button className="btn" onClick={() => setAdd(false)}>Cancel</button><button className="btn btn-primary" onClick={() => { if (name.trim().length < 2) { setErr('Name the icon (at least 2 characters)'); return; } if (!/^[\p{L}\d][\p{L}\d -]*$/u.test(name.trim())) { setErr('Icon name: letters, numbers, spaces and - only'); return; } if (tags.split(',').some((x) => x.trim().length > 24)) { setErr('Keep each tag under 24 characters'); return; } if (!svg) { setErr('Choose an SVG file'); return; } upsertRow('icons', { id: uid('ic'), name: name.trim(), tags: tags.split(',').map((x) => x.trim()).filter(Boolean), svg, version: 1, updatedAt: new Date().toISOString(), usedBy: 0 }, 'Icon', name); toast({ type: 'success', title: 'Icon added' }); setAdd(false); }}>Add icon</button></>}>
         <div className="stack-sm">
-          <Field label="Name" error={err && !name.trim() ? err : undefined}><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
-          <Field label="Tags (comma separated)"><Input value={tags} onChange={(e) => setTags(e.target.value)} /></Field>
+          <Field label="Name" error={err && !name.trim() ? err : undefined}><Input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} /></Field>
+          <Field label="Tags (comma separated)"><Input value={tags} maxLength={200} onChange={(e) => setTags(e.target.value)} /></Field>
           <div className="row"><button className="btn btn-sm" onClick={() => pick((p) => { setSvg(p); setErr(undefined); })}><Upload size={14} /> Choose SVG</button>{svg && <span className="icon-big sm"><IconSvg path={svg} /></span>}<button className="link-btn xs" onClick={() => setSvg('M4 4h16v16H4z M4 12h16 M12 4v16')}>use a sample</button></div>
           {err && name.trim() && <p className="xs text-danger">{err}</p>}
         </div>

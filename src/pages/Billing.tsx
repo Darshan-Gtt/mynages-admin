@@ -62,7 +62,7 @@ export function PlansPage() {
           { key: 'name', label: 'Plan name', type: 'text', required: true, section: 'Plan' }, { key: 'code', label: 'Code', type: 'text', required: true, validate: (x) => (/^[a-z0-9_]+$/.test(String(x)) ? undefined : 'lower-case, digits, _') },
           { key: 'audience', label: 'Account type', type: 'select', required: true, options: [{ value: 'b2c', label: 'B2C family' }, { value: 'b2b', label: 'B2B company' }], disabled: !!edit?.plan && !edit.copy },
           { key: 'country', label: 'Country', type: 'select', required: true, options: db.countryPacks.map((c) => ({ value: c.code, label: c.name })) },
-          { key: 'monthly', label: 'Price / month (₹, ex-GST)', type: 'currency', required: true, section: 'Price', hint: '0 = custom / contract pricing' }, { key: 'yearly', label: 'Price / year (₹, ex-GST)', type: 'currency', required: true, validate: (x, v) => (Number(v.monthly) > 0 && Number(x) >= Number(v.monthly) * 12 ? 'Yearly should be cheaper than 12 × monthly' : undefined) },
+          { key: 'monthly', label: 'Price / month (₹, ex-GST)', type: 'currency', required: true, min: 0, section: 'Price', hint: '0 = custom / contract pricing' }, { key: 'yearly', label: 'Price / year (₹, ex-GST)', type: 'currency', required: true, min: 0, validate: (x, v) => (Number(v.monthly) > 0 && Number(x) >= Number(v.monthly) * 12 ? 'Yearly should be cheaper than 12 × monthly' : undefined) },
           { key: 'gstPct', label: 'GST %', type: 'number', required: true, min: 0 }, { key: 'trialDays', label: 'Trial days', type: 'number', required: true, min: 0 },
           { key: 'maxAssets', label: 'Max assets', type: 'number', min: 0, section: 'Limits (blank = unlimited)' }, { key: 'maxMembers', label: 'Max joined members (B2C)', type: 'number', min: 0, showIf: (v) => v.audience === 'b2c' },
           { key: 'maxUsers', label: 'Max users (B2B)', type: 'number', min: 1, showIf: (v) => v.audience === 'b2b' }, { key: 'maxBranches', label: 'Max branches (B2B)', type: 'number', min: 1, showIf: (v) => v.audience === 'b2b' },
@@ -176,8 +176,8 @@ function Payments() {
       <Modal open={!!ref} onClose={() => setRef(null)} title={`Refund ${ref?.no}`} subtitle={ref ? `${tn(ref.tenantId)} · paid ${inr(ref.amount)} by ${label(ref.method)}` : ''} size="sm"
         footer={<><button className="btn" onClick={() => setRef(null)}>Cancel</button><button className="btn btn-danger" onClick={() => { try { refundPayment(ref!.id, Number(amt), why); toast({ type: 'success', title: 'Refund issued', message: 'Credit note created; gateway refund in 5–7 working days' }); setRef(null); } catch (e) { setErr((e as Error).message); } }}>Refund</button></>}>
         <div className="stack-sm">
-          <Field label="Amount (₹, incl. GST)"><Input inputMode="decimal" value={amt} onChange={(e) => { setAmt(e.target.value.replace(/[^\d.]/g, '')); setErr(undefined); }} /></Field>
-          <Field label="Reason"><Textarea value={why} onChange={(e) => { setWhy(e.target.value); setErr(undefined); }} placeholder="e.g. Duplicate charge" /></Field>
+          <Field label="Amount (₹, incl. GST)"><Input inputMode="decimal" maxLength={12} value={amt} onChange={(e) => { const c = e.target.value.replace(/[^\d.]/g, ''); const [i, ...r] = c.split('.'); setAmt(r.length ? `${i}.${r.join('').slice(0, 2)}` : i); setErr(undefined); }} /></Field>
+          <Field label="Reason"><Textarea value={why} maxLength={500} onChange={(e) => { setWhy(e.target.value); setErr(undefined); }} placeholder="e.g. Duplicate charge" /></Field>
           {err && <div className="alert alert-danger">{err}</div>}
           <p className="xs muted">Refund policy is an open point in the PRD (§10.7) — this follows a full / partial refund with a GST credit note.</p>
         </div>

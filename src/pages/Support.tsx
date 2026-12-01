@@ -68,7 +68,7 @@ export function SignupsPage() {
         ); })()}
       </Drawer>
       <Modal open={!!reject} onClose={() => setReject(null)} title="Reject sign-up?" size="sm" footer={<><button className="btn" onClick={() => setReject(null)}>Cancel</button><button className="btn btn-danger" disabled={!why.trim()} onClick={() => { setSignupStatus(reject!.id, 'expired', `Rejected: ${why}`); toast({ type: 'success', title: 'Sign-up rejected' }); setReject(null); }}>Reject</button></>}>
-        <Field label="Reason (audited)"><Textarea value={why} onChange={(e) => setWhy(e.target.value)} placeholder="e.g. Disposable email, captcha 0.12" /></Field>
+        <Field label="Reason (audited)"><Textarea value={why} maxLength={500} onChange={(e) => setWhy(e.target.value)} placeholder="e.g. Disposable email, captcha 0.12" /></Field>
       </Modal>
     </>
   );
@@ -151,7 +151,7 @@ function ReplyBox({ onSend, templates }: { onSend: (t: string, internal: boolean
   const send = (internal: boolean) => { if (!t.trim()) { setErr('Write something first'); return; } onSend(t, internal); setT(''); };
   return (
     <div className="stack-sm">
-      <Field label="Reply" error={err}><Textarea value={t} invalid={!!err} onChange={(e) => { setT(e.target.value); setErr(undefined); }} placeholder="Type a reply…" /></Field>
+      <Field label="Reply" error={err}><Textarea value={t} maxLength={2000} invalid={!!err} onChange={(e) => { setT(e.target.value); setErr(undefined); }} placeholder="Type a reply…" /></Field>
       <div className="row-wrap">
         <Select style={{ width: 'auto', height: 32, fontSize: '0.8rem' }} value="" onChange={(e) => e.target.value && setT(e.target.value)} aria-label="Insert template"><option value="">Insert template…</option>{templates.map((x) => <option key={x} value={x}>{x.slice(0, 50)}…</option>)}</Select>
         <span className="grow" />
@@ -295,7 +295,7 @@ export function PrivacyPage() {
       />
       <p className="xs muted" style={{ marginTop: 8 }}>Due dates come from the request record; the exact statutory period is to be confirmed by legal (PRD open point).</p>
       <Modal open={!!rej} onClose={() => setRej(null)} title={`Reject ${rej?.no}?`} size="sm" footer={<><button className="btn" onClick={() => setRej(null)}>Cancel</button><button className="btn btn-danger" onClick={() => { try { advancePrivacy(rej!.id, 'rejected', why); toast({ type: 'success', title: 'Rejected', message: 'Requester informed' }); setRej(null); } catch (e) { toast({ type: 'error', title: (e as Error).message }); } }}>Reject</button></>}>
-        <Field label="Reason sent to the requester"><Textarea value={why} onChange={(e) => setWhy(e.target.value)} placeholder="e.g. Identity could not be verified" /></Field>
+        <Field label="Reason sent to the requester"><Textarea value={why} maxLength={500} onChange={(e) => setWhy(e.target.value)} placeholder="e.g. Identity could not be verified" /></Field>
       </Modal>
     </>
   );
