@@ -179,7 +179,7 @@ function DemoPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
           <li>Business workspaces → <b>Greenfield Agro</b> → Provisioning → Retry (resumes from the failed step).</li>
           <li>Sahyadri Hospitals → Branding → edit draft → check contrast → Publish / Lock.</li>
           <li>Support access → request access to a family → simulate Owner consent → timer → End.</li>
-          <li>Catalogues → Field designer → add a field to Car → Packages → publish v5 to all families.</li>
+          <li>Catalogues → Categories & subcategories → Car → Add a detail → Review & publish v5 to all families.</li>
           <li>Plans → edit Family price / limits; Subscriptions → refund a payment, retry a failed one.</li>
           <li>Switch to <b>Kavya</b> (content) — tenants and billing disappear from the menu.</li>
         </ol>

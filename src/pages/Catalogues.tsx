@@ -15,6 +15,7 @@ import { useToast } from '../components/ui/Toast';
 import { CrudPage, StatusBadge, label } from '../components/common';
 import { IconSvg } from '../components/Logo';
 import type { CategoryPackage, CountryPack, FieldDef, FieldKind, ItBlock, PackageItem, ThemePreset } from '../lib/types';
+import { CatalogueDesigner } from './CatalogueDesigner';
 
 type V = Record<string, unknown>;
 const OBL = ['insurance_premium', 'warranty_expiry', 'amc_renewal', 'subscription_renewal', 'tax', 'puc', 'registration', 'loan_emi', 'bill', 'maturity', 'contribution', 'custom'];
@@ -31,12 +32,12 @@ export function CataloguesPage() {
       <PageHeader icon={<Boxes size={20} />} title="Catalogues" subtitle="What every new workspace starts with. Package changes are versioned: new workspaces get the latest; existing ones get additions without losing what their Owner customised." />
       <RouteTabs tabs={[
         { to: '/catalogues/country-packs', label: 'Country packs', count: db.countryPacks.length }, { to: '/catalogues', label: 'Category packages', count: db.packages.length },
-        { to: '/catalogues/fields', label: 'Field designer' }, { to: '/catalogues/icons', label: 'Icon library', count: db.icons.length },
+        { to: '/catalogues/fields', label: 'Categories & subcategories' }, { to: '/catalogues/icons', label: 'Icon library', count: db.icons.length },
         { to: '/catalogues/themes', label: 'Theme presets', count: db.themes.length }, { to: '/catalogues/it-blocks', label: 'Income-tax blocks', count: db.itBlocks.length },
       ]} />
       {tab === 'country-packs' && <CountryPacks />}
       {tab === 'packages' && <Packages />}
-      {tab === 'fields' && <FieldDesigner />}
+      {tab === 'fields' && <CatalogueDesigner />}
       {tab === 'icons' && <Icons />}
       {tab === 'themes' && <Themes />}
       {tab === 'it-blocks' && <ItBlocks />}
@@ -132,7 +133,7 @@ function PackageDetail({ id }: { id: string }) {
     <>
       <div className="crumbs small"><Link to="/catalogues">Category packages</Link> / {p.name}</div>
       <PageHeader icon={<Boxes size={20} />} title={p.name} subtitle={<><code>{p.code}</code> · published v{p.version} · {affected} active workspaces {p.draftChanges > 0 && <Badge tone="warning">{p.draftChanges} unpublished</Badge>}</>}
-        actions={editable && <><Link className="btn btn-sm" to={`/catalogues/fields?pkg=${p.id}`}>Field designer</Link><button className="btn btn-sm" onClick={() => setEdit('new')}><Plus size={14} /> Subcategory</button><button className="btn btn-primary btn-sm" disabled={!p.draftChanges} onClick={() => { setNote(''); setErr(undefined); setPub(true); }}><Rocket size={14} /> Publish v{p.version + 1}</button></>} />
+        actions={editable && <><Link className="btn btn-sm" to={`/catalogues/fields?pkg=${p.id}`}>Edit categories & forms</Link><button className="btn btn-sm" onClick={() => setEdit('new')}><Plus size={14} /> Subcategory</button><button className="btn btn-primary btn-sm" disabled={!p.draftChanges} onClick={() => { setNote(''); setErr(undefined); setPub(true); }}><Rocket size={14} /> Publish v{p.version + 1}</button></>} />
       <div className="a-cols">
         <SectionCard title="Categories & subcategories" count={p.items.length}>
           {p.items.length === 0 && <p className="small muted">Empty package — add the first subcategory.</p>}
@@ -170,91 +171,6 @@ function PackageDetail({ id }: { id: string }) {
         <Field label="Release notes" error={err}><Textarea value={note} maxLength={1000} invalid={!!err} onChange={(e) => { setNote(e.target.value); setErr(undefined); }} placeholder="What changed in this version?" /></Field>
       </Modal>
     </>
-  );
-}
-
-// ---------------------------------------------------------------- field designer (PRD §6.5)
-function FieldDesigner() {
-  const db = useDb();
-  const admin = useAdmin();
-  const toast = useToast();
-  const params = new URLSearchParams(window.location.search);
-  const [pkgId, setPkg] = useState(params.get('pkg') ?? db.packages[0].id);
-  const pkg = db.packages.find((p) => p.id === pkgId)!;
-  const [itemId, setItem] = useState<string | undefined>(pkg.items.find((i) => db.fields.some((f) => f.itemId === i.id))?.id ?? pkg.items[0]?.id);
-  const [q, setQ] = useState('');
-  const [edit, setEdit] = useState<FieldDef | 'new' | null>(null);
-  const item = pkg.items.find((i) => i.id === itemId);
-  const fields = useMemo(() => db.fields.filter((f) => f.itemId === itemId).sort((a, b) => a.sort - b.sort), [db.fields, itemId]);
-  const editable = can(admin, 'catalogues');
-  const change = (fn: (fs: FieldDef[]) => FieldDef[], what: string) => setDb((d) => audited(markPackageDirty({ ...d, fields: [...d.fields.filter((f) => f.itemId !== itemId), ...fn(d.fields.filter((f) => f.itemId === itemId))] }, pkgId), what, 'Field designer', `${pkg.code}: ${item?.subcategory}`));
-  const move = (f: FieldDef, dir: -1 | 1) => change((fs) => { const s = [...fs].sort((a, b) => a.sort - b.sort); const i = s.findIndex((x) => x.id === f.id); const j = i + dir; if (j < 0 || j >= s.length) return fs; [s[i], s[j]] = [s[j], s[i]]; return s.map((x, k) => ({ ...x, sort: k + 1 })); }, 'reordered fields');
-  const specs: FieldSpec<V>[] = [
-    { key: 'label', label: 'Label', type: 'text', required: true, full: true }, { key: 'kind', label: 'Type', type: 'select', required: true, options: KINDS.map((k) => ({ value: k, label: label(k) })) },
-    { key: 'options', label: 'Options (comma separated)', type: 'text', full: true, required: (v) => v.kind === 'dropdown' || v.kind === 'multi_select', showIf: (v) => v.kind === 'dropdown' || v.kind === 'multi_select' },
-    { key: 'unit', label: 'Unit', type: 'text', showIf: (v) => v.kind === 'number' || v.kind === 'dropdown', placeholder: 'km, g, ton…' }, { key: 'section', label: 'Section', type: 'text' },
-    { key: 'help', label: 'Help text', type: 'text', full: true }, { key: 'audience', label: 'Shown in', type: 'select', required: true, options: [{ value: 'both', label: 'Both apps' }, { value: 'b2c', label: 'Family app' }, { value: 'b2b', label: 'Business app' }] },
-    { key: 'createsObligation', label: 'Creates a reminder of type', type: 'select', showIf: (v) => v.kind === 'date', options: OBL.map((o) => ({ value: o, label: label(o) })), emptyLabel: 'No reminder' },
-    { key: 'required', label: 'Required', type: 'checkbox', hint: 'Required when adding an asset' },
-  ];
-  return (
-    <div className="designer">
-      <div className="card">
-        <div className="card-head"><h3>Package & subcategory</h3></div>
-        <div style={{ padding: 10 }}><Select value={pkgId} onChange={(e) => { setPkg(e.target.value); setItem(db.packages.find((p) => p.id === e.target.value)?.items[0]?.id); }} aria-label="Package">{db.packages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>
-          <div className="dt-search" style={{ marginTop: 8, maxWidth: 'none' }}><Search size={14} /><input className="input" placeholder="Filter subcategories" value={q} onChange={(e) => setQ(e.target.value)} /></div></div>
-        <div className="designer-list">
-          {pkg.items.filter((i) => `${i.category} ${i.subcategory}`.toLowerCase().includes(q.toLowerCase())).map((i) => <button key={i.id} className={cx('designer-item', i.id === itemId && 'on')} onClick={() => setItem(i.id)}><span className="grow"><b className="small" style={{ display: 'block' }}>{i.subcategory}</b><span className="xs muted">{i.category}</span></span><span className="badge tone-neutral">{db.fields.filter((f) => f.itemId === i.id && f.active).length}</span></button>)}
-        </div>
-      </div>
-      <div className="card">
-        <div className="card-head"><h3>Fields{item ? ` — ${item.subcategory}` : ''}</h3>{editable && item && <button className="btn btn-primary btn-xs" onClick={() => setEdit('new')}><Plus size={12} /> Field</button>}</div>
-        <div className="designer-list">
-          {!item && <p className="small muted">Pick a subcategory.</p>}
-          {item && fields.length === 0 && <p className="small muted" style={{ padding: 8 }}>Only base fields (name, owner, purchase, serial). Add the first custom field.</p>}
-          {fields.map((f) => (
-            <div key={f.id} className={cx('field-item', !f.active && 'off')}>
-              <div className="grow" style={{ minWidth: 0 }}><b className="small">{f.label}{f.required && <span className="text-danger"> *</span>}</b><span className="xs muted" style={{ display: 'block' }}>{label(f.kind)}{f.unit ? ` · ${f.unit}` : ''}{f.createsObligation ? ` · → ${label(f.createsObligation)} reminder` : ''}{!f.active ? ' · hidden' : ''}</span></div>
-              {editable && <>
-                <button className="btn btn-ghost btn-xs btn-icon" aria-label="Move up" onClick={() => move(f, -1)}><ArrowUp size={12} /></button>
-                <button className="btn btn-ghost btn-xs btn-icon" aria-label="Move down" onClick={() => move(f, 1)}><ArrowDown size={12} /></button>
-                <button className="btn btn-ghost btn-xs btn-icon" aria-label={f.active ? 'Hide field' : 'Show field'} onClick={() => change((fs) => fs.map((x) => (x.id === f.id ? { ...x, active: !x.active } : x)), f.active ? 'hid field' : 'restored field')}>{f.active ? <EyeOff size={12} /> : <Eye size={12} />}</button>
-                <button className="btn btn-ghost btn-xs btn-icon" aria-label="Edit field" onClick={() => setEdit(f)}><Edit3 size={12} /></button>
-              </>}
-            </div>
-          ))}
-        </div>
-        {pkg.draftChanges > 0 && <div className="card-foot row between"><span className="xs">{pkg.draftChanges} unpublished change(s)</span><Link className="btn btn-xs btn-primary" to={`/catalogues/packages/${pkg.id}`}>Review & publish</Link></div>}
-      </div>
-      <div className="card">
-        <div className="card-head"><h3>Form preview</h3><span className="xs muted">as users see “Add {item?.subcategory ?? 'asset'}”</span></div>
-        <div className="card-body">
-          <div className="form-grid">
-            <Field label="Name" required><Input disabled placeholder={`e.g. ${item?.subcategory ?? ''}`} /></Field>
-            <Field label="Owner" required><Select disabled><option>Owner</option></Select></Field>
-            {fields.filter((f) => f.active).map((f) => (
-              <Field key={f.id} label={`${f.label}${f.unit ? ` (${f.unit})` : ''}`} required={f.required} hint={f.help} className={f.kind === 'multi_select' ? 'full' : undefined}>
-                {f.kind === 'dropdown' ? <Select disabled><option>Select…</option>{f.options?.map((o) => <option key={o}>{o}</option>)}</Select>
-                  : f.kind === 'multi_select' ? <div className="chips">{f.options?.map((o) => <span key={o} className="chip-toggle">{o}</span>)}</div>
-                  : f.kind === 'boolean' ? <label className="check"><input type="checkbox" disabled /> Yes</label>
-                  : <Input disabled type={f.kind === 'date' ? 'date' : 'text'} placeholder={f.kind === 'currency' ? '₹' : f.kind === 'contact' ? 'Pick a contact' : f.kind === 'family_member' ? 'Pick a family member' : f.kind === 'property' ? 'Pick a property' : f.kind === 'file' ? 'Upload…' : ''} />}
-              </Field>
-            ))}
-            <Field label="Purchase date"><Input disabled type="date" /></Field><Field label="Purchase cost"><Input disabled placeholder="₹" /></Field>
-          </div>
-        </div>
-      </div>
-      <FormDrawer<V> open={!!edit} onClose={() => setEdit(null)} title={edit === 'new' ? `New field — ${item?.subcategory}` : `Edit ${edit?.label}`} fields={specs}
-        initial={edit && edit !== 'new' ? { ...edit, options: edit.options?.join(', ') } : { kind: 'text', audience: pkg.audience, required: false }}
-        before={() => edit !== 'new' && edit ? <p className="xs muted" style={{ marginBottom: 12 }}>Key <code>{edit.key}</code> can’t change — existing asset data uses it.</p> : null}
-        onSubmit={(v) => {
-          const key = edit !== 'new' && edit ? edit.key : String(v.label).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-          if (fields.some((f) => f.key === key && (edit === 'new' || f.id !== edit?.id))) throw new ActionError(`A field with key “${key}” already exists here`);
-          const row: FieldDef = { id: edit !== 'new' && edit ? edit.id : uid('fd'), packageId: pkgId, itemId: itemId!, key, label: String(v.label), kind: v.kind as FieldKind, required: !!v.required, options: v.options ? String(v.options).split(',').map((x) => x.trim()).filter(Boolean) : undefined, unit: (v.unit as string) || undefined, section: (v.section as string) || undefined, help: (v.help as string) || undefined, audience: v.audience as 'both', createsObligation: v.kind === 'date' ? (v.createsObligation as string) || undefined : undefined, sort: edit !== 'new' && edit ? edit.sort : fields.length + 1, active: edit !== 'new' && edit ? edit.active : true };
-          change((fs) => (edit !== 'new' ? fs.map((x) => (x.id === row.id ? row : x)) : [...fs, row]), edit === 'new' ? `added field ${row.label}` : `edited field ${row.label}`);
-          toast({ type: 'success', title: 'Field saved (draft)', message: 'Publish the package to push it' }); setEdit(null);
-        }} />
-    </div>
   );
 }
 
